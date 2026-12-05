@@ -10,7 +10,8 @@
         /// </summary>
         public static void RegisterApis(RouteGroupBuilder routeGroupBuilder)
         {
-            var resourceApi = routeGroupBuilder.MapGroup("Resource").WithTags("资源管理");
+            var resourceApi = routeGroupBuilder.MapGroup("Resource")
+                .WithTags("资源管理");//swagger方法组
 
             resourceApi.MapPost("Query", () => "查询资源开放");
 

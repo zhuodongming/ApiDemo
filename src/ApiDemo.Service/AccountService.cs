@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -21,9 +23,9 @@ namespace ApiDemo.Service
         /// <summary>
         /// 登出
         /// </summary>
-        public static void Logout()
+        public static string Logout()
         {
-            return;
+            return "登出成功";
         }
     }
 

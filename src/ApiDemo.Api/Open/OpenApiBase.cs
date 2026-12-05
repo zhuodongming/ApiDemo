@@ -10,9 +10,11 @@ namespace ApiDemo.Api.Open
         /// <summary>
         /// 注册开放Api
         /// </summary>
-        public static void RegisterApis(WebApplication app)
+        public static void RegisterApis(RouteGroupBuilder routeGroupBuilder)
         {
-            var routeGroup = app.MapGroup("api/open").WithGroupName("OpenApi");
+            var routeGroup = routeGroupBuilder.MapGroup("api/open")//路由前缀
+                .WithGroupName("OpenApi")//swagger分组
+                .RequireAuthorization("OpenApi");//使用的认证授权策略
 
             ResourceOpenApi.RegisterApis(routeGroup);
         }

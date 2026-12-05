@@ -1,4 +1,6 @@
 ﻿using ApiDemo.Api.Admin;
+using ApiDemo.Api.ExceptionHandlers;
+using ApiDemo.Api.Filters;
 using ApiDemo.Api.Open;
 
 namespace ApiDemo.Api
@@ -13,8 +15,11 @@ namespace ApiDemo.Api
         /// </summary>
         public static void RegisterApis(this WebApplication app)
         {
-            AdminApiBase.RegisterApis(app);
-            OpenApiBase.RegisterApis(app);
+            var routeGroup = app.MapGroup("");
+            //routeGroup.AddEndpointFilter<LogEndpointFilter>();//添加日志过滤器
+
+            AdminApiBase.RegisterApis(routeGroup);
+            OpenApiBase.RegisterApis(routeGroup);
         }
     }
 }

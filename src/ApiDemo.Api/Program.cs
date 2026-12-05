@@ -1,3 +1,6 @@
+using ApiDemo.Api.ExceptionHandlers;
+using ApiDemo.Api.Middlewares;
+
 namespace ApiDemo.Api;
 
 /// <summary>
@@ -11,12 +14,37 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateSlimBuilder(args);
+        builder.Services.AddProblemDetails();
 
-        //// 输出缓存配置
-        //builder.Services.AddOutputCache(options =>
-        //{
-        //    options.AddBasePolicy(policy => policy.Expire(TimeSpan.FromMinutes(10)));
-        //});
+        // 全局异常拦截器
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+        // 注册认证 + 授权服务
+        builder.Services.AddAuthentication()
+            .AddJwtBearer(opt =>
+            {
+                // 可以直接指定 Authority（OIDC 元地址，优先自动拉取公钥）
+                // opt.Authority = "https://idp.example.com";
+                // opt.Audience = "my-api";
+
+                opt.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+
+                    ValidIssuer = "https://demo-issuer",
+                    ValidAudience = "demo-api",
+                    IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+                        System.Text.Encoding.UTF8.GetBytes("ThisIsASuperSecretKey1234567890123456")
+                    )
+                };
+            });
+
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy("AdminApi", policy => policy.RequireClaim("Scopes", "ApiDemo.AdminApi"))
+            .AddPolicy("OpenApi", policy => policy.RequireClaim("Scopes", "ApiDemo.OpenApi"));
 
         // 启用 Minimal API 入参校验
         builder.Services.AddValidation();
@@ -36,8 +64,15 @@ public class Program
 
         WebApplication app = builder.Build();
 
-        // 输出缓存中间件
-        //app.UseOutputCache();
+        // 日志中间件
+        app.UseMiddleware<LogMiddleware>();
+
+        //使用异常处理
+        app.UseExceptionHandler();
+
+        //// 认证 授权 AddAuthentication已经加
+        //app.UseAuthentication();
+        //app.UseAuthorization();
 
         // Minimal Api 注册
         app.RegisterApis();
