@@ -1,5 +1,7 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
+using ApiDemo.Service;
+using System.Text.Json.Serialization;
 
 namespace ApiDemo.Api;
 
@@ -14,9 +16,22 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateSlimBuilder(args);
+
+        // 添加输出缓存
+        builder.Services.AddOutputCache(options =>
+        {
+            options.AddPolicy("OpenApiCachePolicy", policy => policy.Expire(TimeSpan.FromDays(30)));//专用于swagger的缓存策略
+        });
+
+        // 添加Json序列化
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
+        });
+
         builder.Services.AddProblemDetails();
 
-        // 全局异常拦截器
+        // 全局异常拦截器 TODO:改为中间件省事
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
         // 注册认证 + 授权服务
@@ -52,10 +67,30 @@ public class Program
         // OpenApi接口文档配置
         builder.Services.AddOpenApi("AdminApi", opts =>
         {
+            //opts.AddSchemaTransformer((schema, ctx, ct) =>
+            //{
+            //    if (ctx.JsonTypeInfo.Type == typeof(IFormFile))
+            //    {
+            //        schema.Type = JsonSchemaType.String;
+            //        schema.Format = "binary";
+            //        schema.Properties.Clear();
+            //    }
+            //    return Task.CompletedTask;
+            //});
             opts.ShouldInclude = desc => desc.GroupName == null || desc.GroupName == "AdminApi";
         });
         builder.Services.AddOpenApi("OpenApi", opts =>
         {
+            //opts.AddSchemaTransformer((schema, ctx, ct) =>
+            //{
+            //    if (ctx.JsonTypeInfo.Type == typeof(IFormFile))
+            //    {
+            //        schema.Type = JsonSchemaType.String;
+            //        schema.Format = "binary";
+            //        schema.Properties.Clear();
+            //    }
+            //    return Task.CompletedTask;
+            //});
             opts.ShouldInclude = desc => desc.GroupName == null || desc.GroupName == "OpenApi";
         });
 
@@ -63,6 +98,9 @@ public class Program
         //builder.Services.AddScoped<IAccountService, AccountService>();
 
         WebApplication app = builder.Build();
+
+        // 缓存
+        app.UseOutputCache();
 
         // 日志中间件
         app.UseMiddleware<LogMiddleware>();
@@ -81,8 +119,8 @@ public class Program
         if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Test"))
         {
             //Swagger接口文档配置
-            app.MapOpenApi("/api/{documentName}.json");
-            //.CacheOutput();
+            app.MapOpenApi("/api/{documentName}.json")
+            .CacheOutput("OpenApiCachePolicy");
 
             app.UseSwaggerUI(options =>
             {
@@ -94,4 +132,10 @@ public class Program
 
         app.Run();
     }
+}
+
+[JsonSerializable(typeof(LoginInput))]
+[JsonSerializable(typeof(LoginOutput))]
+internal partial class AppJsonSerializerContext : JsonSerializerContext
+{
 }

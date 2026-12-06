@@ -21,15 +21,24 @@ namespace ApiDemo.Api.Admin.Common
                 return "查询资源管理";
             })
                 ;
-            resourceApi.MapPost("Upload", (IFormFile file) =>
-            {
-                var aaa = file.Length;
+            resourceApi.MapPost(nameof(Upload), Upload)
+                .ExcludeFromDescription()//排除生成swagger
+                .DisableAntiforgery();//禁用防伪验证
 
-            }).DisableAntiforgery();//禁用防伪验证
 
             //resourceApi.MapPost(nameof(ResourceService.Create), ResourceService.Create);
             //resourceApi.MapPut(nameof(ResourceService.Update), ResourceService.Update);
             //resourceApi.MapDelete(nameof(ResourceService.Delete), ResourceService.Delete);
+        }
+
+        /// <summary>
+        /// 上传
+        /// </summary>
+        public static string Upload([FromForm] IFormFile file)
+        {
+            var aaa = file.Length;
+
+            return "上传成功";
         }
     }
 }
