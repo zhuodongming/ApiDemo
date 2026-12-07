@@ -1,6 +1,8 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
 using ApiDemo.Service;
+using ApiDemo.Service.Domain;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
 namespace ApiDemo.Api;
@@ -16,17 +18,19 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateSlimBuilder(args);
+        var config = builder.Configuration;
+
+        // EFCore Mysql
+        var mysqlConnStr = config.GetConnectionString("Default");
+        builder.Services.AddDbContext<DemoDbContext>(options =>
+        {
+            options.UseMySQL(mysqlConnStr!);
+        });
 
         // 添加输出缓存
         builder.Services.AddOutputCache(options =>
         {
             options.AddPolicy("OpenApiCachePolicy", policy => policy.Expire(TimeSpan.FromDays(30)));//专用于swagger的缓存策略
-        });
-
-        // 添加Json序列化
-        builder.Services.ConfigureHttpJsonOptions(options =>
-        {
-            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
         });
 
         builder.Services.AddProblemDetails();
@@ -116,7 +120,7 @@ public class Program
         app.RegisterApis();
 
         // 分环境配置
-        if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Test"))
+        if (!app.Environment.IsProduction())
         {
             //Swagger接口文档配置
             app.MapOpenApi("/api/{documentName}.json")
@@ -132,10 +136,41 @@ public class Program
 
         app.Run();
     }
-}
 
-[JsonSerializable(typeof(LoginInput))]
-[JsonSerializable(typeof(LoginOutput))]
-internal partial class AppJsonSerializerContext : JsonSerializerContext
-{
+    /// <summary>
+    /// 添加OpenApi接口文档
+    /// </summary>
+    protected void AddOpenApi(IServiceCollection services)
+    {
+        services.AddOpenApi("AdminApi", opts =>
+        {
+            //opts.AddSchemaTransformer((schema, ctx, ct) =>
+            //{
+            //    if (ctx.JsonTypeInfo.Type == typeof(IFormFile))
+            //    {
+            //        schema.Type = JsonSchemaType.String;
+            //        schema.Format = "binary";
+            //        schema.Properties.Clear();
+            //    }
+            //    return Task.CompletedTask;
+            //});
+            opts.ShouldInclude = desc => desc.GroupName == null || desc.GroupName == "AdminApi";
+        });
+
+        services.AddOpenApi("OpenApi", opts =>
+        {
+            //opts.AddSchemaTransformer((schema, ctx, ct) =>
+            //{
+            //    if (ctx.JsonTypeInfo.Type == typeof(IFormFile))
+            //    {
+            //        schema.Type = JsonSchemaType.String;
+            //        schema.Format = "binary";
+            //        schema.Properties.Clear();
+            //    }
+            //    return Task.CompletedTask;
+            //});
+            opts.ShouldInclude = desc => desc.GroupName == null || desc.GroupName == "OpenApi";
+        });
+
+    }
 }

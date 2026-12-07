@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using ApiDemo.Service.Domain;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -15,9 +17,13 @@ namespace ApiDemo.Service
         /// <summary>
         /// 登录
         /// </summary>
-        public static LoginOutput Login(LoginInput input)
+        public static async Task<LoginOutput> Login(LoginInput input, DemoDbContext demoDbContext)
         {
-            return new LoginOutput(true, input.UserName);
+            var customer = await demoDbContext.Customer.FirstOrDefaultAsync(a => a.CustomerCode == input.UserName);
+            if (customer == null)
+                return new LoginOutput(false, string.Empty);
+
+            return new LoginOutput(true, customer.CustomerName);
         }
 
         /// <summary>

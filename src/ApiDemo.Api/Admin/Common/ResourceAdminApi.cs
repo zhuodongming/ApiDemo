@@ -19,10 +19,9 @@ namespace ApiDemo.Api.Admin.Common
             resourceApi.MapPost("Query", () =>
             {
                 return "查询资源管理";
-            })
-                ;
+            });
+
             resourceApi.MapPost(nameof(Upload), Upload)
-                .ExcludeFromDescription()//排除生成swagger
                 .DisableAntiforgery();//禁用防伪验证
 
 
