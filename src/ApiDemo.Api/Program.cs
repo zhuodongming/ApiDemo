@@ -20,8 +20,13 @@ public class Program
         var builder = WebApplication.CreateSlimBuilder(args);
         var config = builder.Configuration;
 
+        // 增加HttpContextAccessor服务
+        builder.Services.AddHttpContextAccessor();
+
         // EFCore Mysql
-        var mysqlConnStr = config.GetConnectionString("Default");
+        var mysqlConnStr = config.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
         builder.Services.AddDbContext<DemoDbContext>(options =>
         {
             options.UseMySQL(mysqlConnStr!);

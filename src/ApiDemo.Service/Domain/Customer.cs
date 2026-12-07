@@ -7,7 +7,7 @@ namespace ApiDemo.Service.Domain
     /// 客户
     /// </summary>
     [Table(nameof(Customer))]
-    public class Customer
+    public class Customer : AuditableEntity
     {
         /// <summary>
         /// 客户编码
@@ -21,5 +21,16 @@ namespace ApiDemo.Service.Domain
         /// </summary>
         [Required, MaxLength(100)]
         public string? CustomerName { get; set; }
+
+        /// <summary>
+        /// 扩展
+        /// </summary>
+        public CustomerExtend Extend { get; set; } = new();
+    }
+
+    public class CustomerExtend
+    {
+        public string? Address { get; set; }
+        public string? Telphone { get; set; }
     }
 }
