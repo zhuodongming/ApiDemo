@@ -1,11 +1,6 @@
 ﻿using ApiDemo.Service.Domain;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
+using FreeSql;
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 
 namespace ApiDemo.Service
 {
@@ -17,9 +12,9 @@ namespace ApiDemo.Service
         /// <summary>
         /// 登录
         /// </summary>
-        public static async Task<LoginOutput> Login(LoginInput input, DemoDbContext demoDbContext)
+        public static async Task<LoginOutput> Login(LoginInput input, IBaseRepository<Customer> customerRepository)
         {
-            var customer = await demoDbContext.Customer.FirstOrDefaultAsync(a => a.CustomerCode == input.UserName);
+            var customer = await customerRepository.Where(a => a.CustomerCode == input.UserName).FirstAsync();
             if (customer == null)
                 return new LoginOutput(false, string.Empty);
 

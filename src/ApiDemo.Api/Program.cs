@@ -1,9 +1,5 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
-using ApiDemo.Service;
-using ApiDemo.Service.Domain;
-using Microsoft.EntityFrameworkCore;
-using System.Text.Json.Serialization;
 
 namespace ApiDemo.Api;
 
@@ -23,14 +19,20 @@ public class Program
         // 增加HttpContextAccessor服务
         builder.Services.AddHttpContextAccessor();
 
-        // EFCore Mysql
+        // Mysql
         var mysqlConnStr = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-        builder.Services.AddDbContext<DemoDbContext>(options =>
-        {
-            options.UseMySQL(mysqlConnStr!);
-        });
+        var freeSqlBuilder = new FreeSql.FreeSqlBuilder()
+               .UseConnectionString(FreeSql.DataType.MySql, mysqlConnStr)
+               .UseMonitorCommand(cmd => Console.WriteLine($"Sql：{cmd.CommandText}"));
+
+        // 生产环境时需禁用
+        freeSqlBuilder.UseAutoSyncStructure(true); //自动同步实体结构到数据库，只有CRUD时才会生成表
+
+        IFreeSql fsql = freeSqlBuilder.Build();
+        builder.Services.AddSingleton<IFreeSql>(fsql);
+        builder.Services.AddFreeRepository();
 
         // 添加输出缓存
         builder.Services.AddOutputCache(options =>
