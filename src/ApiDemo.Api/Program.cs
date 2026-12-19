@@ -31,6 +31,14 @@ public class Program
         freeSqlBuilder.UseAutoSyncStructure(true); //自动同步实体结构到数据库，只有CRUD时才会生成表
 
         IFreeSql fsql = freeSqlBuilder.Build();
+
+        // 软删除全局过滤器
+        fsql.GlobalFilter.Apply<ApiDemo.Service.Domain.IFullAuditableEntity<long>>("SoftDelete", a => !a.IsDeleted);
+
+        // 审计字段自动填值（新增写入创建信息，修改写入最后修改信息）
+        var auditFieldsHandler = new ApiDemo.Service.AuditFieldsHandler();
+        fsql.Aop.AuditValue += auditFieldsHandler.AuditValue;
+
         builder.Services.AddSingleton<IFreeSql>(fsql);
         builder.Services.AddFreeRepository();
 
