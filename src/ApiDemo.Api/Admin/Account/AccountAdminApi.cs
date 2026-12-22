@@ -1,4 +1,6 @@
 ﻿using ApiDemo.Service;
+using ApiDemo.Service.Domain;
+using FreeSql;
 
 namespace ApiDemo.Api.Admin.Account
 {
@@ -18,7 +20,9 @@ namespace ApiDemo.Api.Admin.Account
 
             loginApi.MapPost(nameof(AccountService.Login), AccountService.Login);
             loginApi.MapPost(nameof(AccountService.Logout), AccountService.Logout);
-
+            loginApi.MapPost(nameof(CustomerService.Create), CustomerService.Create);
+            loginApi.MapPost(nameof(CustomerService.Update), CustomerService.Update);
+            loginApi.MapPost(nameof(CustomerService.Delete), CustomerService.Delete);
         }
     }
 }

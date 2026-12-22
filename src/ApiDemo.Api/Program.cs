@@ -1,5 +1,7 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
+using FreeSql;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ApiDemo.Api;
 

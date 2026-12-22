@@ -40,7 +40,7 @@ namespace ApiDemo.Service.Domain
     /// <summary>
     /// 可审计实体（用户Id默认为 string）。
     /// </summary>
-    public interface IAuditableEntity : IAuditableEntity<string>
+    public interface IAuditableEntity : IAuditableEntity<long?>
     {
     }
 }

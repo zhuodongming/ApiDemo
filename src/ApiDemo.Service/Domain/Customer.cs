@@ -7,7 +7,7 @@ namespace ApiDemo.Service.Domain
     /// 客户
     /// </summary>
     [Table(nameof(Customer))]
-    public class Customer : AuditableEntity<long>
+    public class Customer : FullAuditableEntity
     {
         /// <summary>
         /// 客户编码

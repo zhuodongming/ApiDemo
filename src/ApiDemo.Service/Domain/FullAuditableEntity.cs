@@ -30,7 +30,7 @@ namespace ApiDemo.Service.Domain
     /// <summary>
     /// 包含创建、修改和删除审计字段的实体基类（用户Id默认为 string）。
     /// </summary>
-    public abstract class FullAuditableEntity : FullAuditableEntity<long>
+    public abstract class FullAuditableEntity : FullAuditableEntity<long?>
     {
     }
 }
