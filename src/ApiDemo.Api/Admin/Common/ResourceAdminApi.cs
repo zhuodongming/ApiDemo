@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using DotNetCore.CAP;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ApiDemo.Api.Admin.Common
 {
@@ -24,6 +25,7 @@ namespace ApiDemo.Api.Admin.Common
             resourceApi.MapPost(nameof(Upload), Upload)
                 .DisableAntiforgery();//禁用防伪验证
 
+            resourceApi.MapPost("CapDemo", PublishCapDemo);
 
             //resourceApi.MapPost(nameof(ResourceService.Create), ResourceService.Create);
             //resourceApi.MapPut(nameof(ResourceService.Update), ResourceService.Update);
@@ -38,6 +40,16 @@ namespace ApiDemo.Api.Admin.Common
             var aaa = file.Length;
 
             return "上传成功";
+        }
+
+        /// <summary>
+        /// 发布 CAP 演示消息
+        /// </summary>
+        public static async Task<string> PublishCapDemo(ICapPublisher publisher)
+        {
+            var message = new DemoCapMessage(Guid.NewGuid(), $"CAP message at {DateTimeOffset.UtcNow:O}");
+            await publisher.PublishAsync("demo.cap", message);
+            return message.Id.ToString();
         }
     }
 }
