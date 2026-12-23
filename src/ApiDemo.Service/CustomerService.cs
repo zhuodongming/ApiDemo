@@ -15,6 +15,7 @@ namespace ApiDemo.Service
         /// <param name="input">新增客户入参</param>
         /// <param name="customerRepository">客户仓储</param>
         /// <returns>影响行数（客户编码已存在时返回 0）</returns>
+        [Transactional]
         public static async Task<int> Create(CreateCustomerInput input, IBaseRepository<Customer> customerRepository)
         {
             input.Extend ??= new();

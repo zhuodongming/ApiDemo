@@ -1,5 +1,6 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
+using ApiDemo.Service;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -43,6 +44,7 @@ public class Program
 
         builder.Services.AddSingleton<IFreeSql>(fsql);
         builder.Services.AddFreeRepository();
+        builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
 
         // 添加输出缓存
         builder.Services.AddOutputCache(options =>
@@ -150,6 +152,12 @@ public class Program
                 options.SwaggerEndpoint("/api/OpenApi.json", "开放Api");
             });
         }
+
+        app.Use(async (context, next) =>
+        {
+            TransactionalAttribute.SetServiceProvider(context.RequestServices);
+            await next();
+        });
 
         app.Run();
     }
