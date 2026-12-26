@@ -1,5 +1,7 @@
 using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
+using ApiDemo.Service;
+using DotNetCore.CAP;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
@@ -54,6 +56,19 @@ public class Program
 
         builder.Services.AddSingleton<IFreeSql>(fsql);
         builder.Services.AddFreeRepository();
+        builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
+
+        // CAP：MySQL 持久化，Redis Streams 作为消息传输
+        var redisConnStr = config.GetConnectionString("Redis")
+            ?? throw new InvalidOperationException("Connection string 'Redis' not found.");
+
+        builder.Services.AddCap(options =>
+        {
+            options.UseMySql(mysqlConnStr);
+            options.UseRedis(redisConnStr);
+            options.UseDashboard();
+        });
+        builder.Services.AddScoped<DemoCapSubscriber>();
 
         // 添加输出缓存
         builder.Services.AddOutputCache(options =>
@@ -163,6 +178,12 @@ public class Program
                 options.SwaggerEndpoint("/api/OpenApi.json", "开放Api");
             });
         }
+
+        app.Use(async (context, next) =>
+        {
+            TransactionalAttribute.SetServiceProvider(context.RequestServices);
+            await next();
+        });
 
         app.Run();
     }
