@@ -19,11 +19,15 @@ namespace ApiDemo.Api.ExceptionHandlers
         /// </summary>
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
         {
-            _logger.LogError(exception, "Unhandled exception occurred");
-
             if (exception is BusinessException)
             {
-
+                _logger.LogWarning(exception, "Business exception | {Method} {Path} | {TraceId}",
+                    httpContext.Request.Method, httpContext.Request.Path, httpContext.TraceIdentifier);
+            }
+            else
+            {
+                _logger.LogError(exception, "Unhandled exception occurred | {Method} {Path} | {TraceId}",
+                    httpContext.Request.Method, httpContext.Request.Path, httpContext.TraceIdentifier);
             }
 
             var errorResult = new ErrorResult

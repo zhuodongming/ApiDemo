@@ -2,6 +2,7 @@ using ApiDemo.Api.ExceptionHandlers;
 using ApiDemo.Api.Middlewares;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Serilog;
 
 namespace ApiDemo.Api;
 
@@ -18,6 +19,12 @@ public class Program
         var builder = WebApplication.CreateSlimBuilder(args);
         var config = builder.Configuration;
 
+        // Serilog：替换默认日志（配置见 appsettings.json 的 Serilog 节）
+        builder.Services.AddSerilog((services, lc) => lc
+            .ReadFrom.Configuration(config)
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext());
+
         // 增加HttpContextAccessor服务
         builder.Services.AddHttpContextAccessor();
 
@@ -25,9 +32,13 @@ public class Program
         var mysqlConnStr = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+
+        // FreeSql 的日志交给 Serilog（SourceContext 为 FreeSql）
+        var sqlLogger = new Serilog.Extensions.Logging.SerilogLoggerFactory();
         var freeSqlBuilder = new FreeSql.FreeSqlBuilder()
                .UseConnectionString(FreeSql.DataType.MySql, mysqlConnStr)
-               .UseMonitorCommand(cmd => Console.WriteLine($"Sql：{cmd.CommandText}"));
+               .UseMonitorCommand(cmd => sqlLogger.CreateLogger<IFreeSql>()
+                   .LogInformation("SQL {CommandText}", cmd.CommandText));
 
         // 生产环境时需禁用
         freeSqlBuilder.UseAutoSyncStructure(true); //自动同步实体结构到数据库，只有CRUD时才会生成表
@@ -123,11 +134,13 @@ public class Program
         // 缓存
         app.UseOutputCache();
 
-        // 日志中间件
-        app.UseMiddleware<LogMiddleware>();
+        app.UseSerilogRequestLogging(); // HTTP 请求摘要日志（Method、Path、StatusCode、耗时）
 
-        //使用异常处理
+        //使用异常处理（放在报文日志之前，异常由全局处理器记录到 Serilog）
         app.UseExceptionHandler();
+
+        // 请求/响应报文日志中间件
+        app.UseMiddleware<LogMiddleware>();
 
         //// 认证 授权 AddAuthentication已经加
         //app.UseAuthentication();
